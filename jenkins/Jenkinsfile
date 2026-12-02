@@ -1,0 +1,105 @@
+pipeline {
+    agent any
+
+    options {
+        timestamps()
+        disableConcurrentBuilds()
+	skipDefaultCheckout(true)
+    }
+
+    environment {
+        AWS_REGION = 'ap-southeast-2'
+        ECR_REGISTRY = '867133439550.dkr.ecr.ap-southeast-2.amazonaws.com'
+
+        APP_REPO = 'https://github.com/omyelmule856-svg/aws-ecommerce-application.git'
+
+        APP_SERVER = 'ubuntu@172.31.42.250'
+        SSH_KEY = '/var/lib/jenkins/.ssh/ecommerce_deploy'
+        REMOTE_DEVOPS = '/home/ubuntu/aws-ecommerce-project/aws-ecommerce-devops'
+
+        IMAGE_TAG = "build-${BUILD_NUMBER}"
+    }
+
+    stages {
+
+        stage('Checkout Repositories') {
+            steps {
+                checkout scm
+
+                dir('aws-ecommerce-application') {
+                    git branch: 'main', url: "${APP_REPO}"
+                }
+            }
+        }	
+
+        stage('Build Docker Images') {
+            steps {
+                sh '''
+                    docker build \
+                      -t "$ECR_REGISTRY/ecommerce-backend:$IMAGE_TAG" \
+                      -f aws-ecommerce-devops/docker/backend/Dockerfile \
+                      aws-ecommerce-application/backend
+
+                    docker build \
+                      -t "$ECR_REGISTRY/ecommerce-frontend:$IMAGE_TAG" \
+                      -f aws-ecommerce-devops/docker/frontend/Dockerfile \
+                      .
+                '''
+            }
+        }
+
+        stage('Test Docker Images') {
+            steps {
+                sh '''
+                    docker run --rm \
+                      "$ECR_REGISTRY/ecommerce-backend:$IMAGE_TAG" \
+                      python -m compileall -q /app
+
+                    docker run --rm \
+                      "$ECR_REGISTRY/ecommerce-frontend:$IMAGE_TAG" \
+                      nginx -t
+                '''
+            }
+        }
+
+        stage('Login and Push to ECR') {
+            steps {
+                sh '''
+                    aws ecr get-login-password --region "$AWS_REGION" \
+                      | docker login --username AWS --password-stdin "$ECR_REGISTRY"
+
+                    docker push "$ECR_REGISTRY/ecommerce-backend:$IMAGE_TAG"
+                    docker push "$ECR_REGISTRY/ecommerce-frontend:$IMAGE_TAG"
+                '''
+            }
+        }
+
+        stage('Deploy to Application EC2') {
+            steps {
+                sh '''
+                    scp -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
+                      aws-ecommerce-devops/compose/docker-compose.yml \
+                      "$APP_SERVER:$REMOTE_DEVOPS/compose/docker-compose.yml"
+
+                    scp -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
+                      aws-ecommerce-devops/scripts/deploy.sh \
+                      "$APP_SERVER:$REMOTE_DEVOPS/scripts/deploy.sh"
+
+                    ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
+                      "$APP_SERVER" \
+                      "bash '$REMOTE_DEVOPS/scripts/deploy.sh' '$IMAGE_TAG'"
+                '''
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'CI/CD pipeline completed successfully!'
+        }
+
+        failure {
+            echo 'CI/CD pipeline failed. Check the stage logs.'
+        }
+    }
+}

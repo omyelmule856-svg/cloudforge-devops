@@ -22,7 +22,7 @@ services:
 
 
   backend:
-    image: ecommerce-backend:v2
+    image: ${ECR_REGISTRY:-867133439550.dkr.ecr.ap-southeast-2.amazonaws.com}/ecommerce-backend:${IMAGE_TAG:-v1}
     container_name: ecommerce-backend-compose
     restart: unless-stopped
 
@@ -34,7 +34,7 @@ services:
         condition: service_healthy
 
   frontend:
-    image: ecommerce-frontend:v1
+    image: ${ECR_REGISTRY:-867133439550.dkr.ecr.ap-southeast-2.amazonaws.com}/ecommerce-frontend:${IMAGE_TAG:-v1}
     container_name: ecommerce-frontend-compose
     restart: unless-stopped
     ports:
