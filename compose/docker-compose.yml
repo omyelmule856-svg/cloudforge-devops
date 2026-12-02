@@ -1,0 +1,47 @@
+services:
+  db:
+    build:
+      context: ../docker/database
+      dockerfile: Dockerfile
+    image: ecommerce-database:v1
+    container_name: ecommerce-db-compose
+    restart: unless-stopped
+
+    env_file:
+      - ../.env
+
+    volumes:
+      - db_data:/var/lib/mysql
+
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$${MYSQL_ROOT_PASSWORD}\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+
+  backend:
+    image: ecommerce-backend:v2
+    container_name: ecommerce-backend-compose
+    restart: unless-stopped
+
+    env_file:
+      - ../.env
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    image: ecommerce-frontend:v1
+    container_name: ecommerce-frontend-compose
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+
+volumes:
+  db_data:
