@@ -37,12 +37,12 @@ pipeline {
                 sh '''
                     docker build \
                       -t "$ECR_REGISTRY/ecommerce-backend:$IMAGE_TAG" \
-                      -f aws-ecommerce-devops/docker/backend/Dockerfile \
+                      -f docker/backend/Dockerfile \
                       aws-ecommerce-application/backend
 
                     docker build \
                       -t "$ECR_REGISTRY/ecommerce-frontend:$IMAGE_TAG" \
-                      -f aws-ecommerce-devops/docker/frontend/Dockerfile \
+                      -f docker/frontend/Dockerfile \
                       .
                 '''
             }
@@ -78,11 +78,11 @@ pipeline {
             steps {
                 sh '''
                     scp -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
-                      aws-ecommerce-devops/compose/docker-compose.yml \
+                      compose/docker-compose.yml \
                       "$APP_SERVER:$REMOTE_DEVOPS/compose/docker-compose.yml"
 
                     scp -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
-                      aws-ecommerce-devops/scripts/deploy.sh \
+                      scripts/deploy.sh \
                       "$APP_SERVER:$REMOTE_DEVOPS/scripts/deploy.sh"
 
                     ssh -i "$SSH_KEY" -o StrictHostKeyChecking=accept-new \
