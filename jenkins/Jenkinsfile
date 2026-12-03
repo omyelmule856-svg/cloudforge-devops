@@ -11,7 +11,7 @@ pipeline {
         AWS_REGION = 'ap-southeast-2'
         ECR_REGISTRY = '867133439550.dkr.ecr.ap-southeast-2.amazonaws.com'
 
-        APP_REPO = 'https://github.com/omyelmule856-svg/aws-ecommerce-application.git'
+        APP_REPO = 'https://github.com/omyelmule856-svg/cloudforge-application.git'
 
         APP_SERVER = 'ubuntu@172.31.42.250'
         SSH_KEY = '/var/lib/jenkins/.ssh/ecommerce_deploy'
