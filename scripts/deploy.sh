@@ -25,6 +25,20 @@ docker compose up -d --no-build
 
 echo "Checking application health..."
 
-curl -fsS http://localhost:8080/api
+for attempt in $(seq 1 12); do
+    if curl -fsS http://localhost:8080/api; then
+        echo ""
+        echo "Deployment successful!"
+        exit 0
+    fi
 
-echo "Deployment successful!"
+    echo "Application not ready yet. Attempt $attempt/12"
+    sleep 5
+done
+
+echo "Deployment failed: application did not become healthy."
+
+docker compose ps
+docker compose logs --tail=50 backend frontend
+
+exit 1
